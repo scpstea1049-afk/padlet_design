@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>國小國語・自然・社會｜Padlet 經典遊戲 Prompt 產生器</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans TC & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+                    },
+                    colors: {
+                        chinese: {
+                            50: '#fff1f2',
+                            100: '#ffe4e6',
+                            500: '#f43f5e',
+                            600: '#e11d48',
+                            700: '#be123c',
+                        },
+                        science: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                        },
+                        social: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8fafc;
+            background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        .tab-active-chinese {
+            background-color: #e11d48;
+            color: white;
+            box-shadow: 0 4px 14px 0 rgba(225, 29, 72, 0.35);
+        }
+        .tab-active-science {
+            background-color: #059669;
+            color: white;
+            box-shadow: 0 4px 14px 0 rgba(5, 150, 105, 0.35);
+        }
+        .tab-active-social {
+            background-color: #2563eb;
+            color: white;
+            box-shadow: 0 4px 14px 0 rgba(37, 99, 235, 0.35);
+        }
+        /* Custom Scrollbar for Prompt Box */
+        textarea::-webkit-scrollbar {
+            width: 8px;
+        }
+        textarea::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 8px;
+        }
+        textarea::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+        }
+        textarea::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification (Never using alert()) -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none flex items-center gap-3 bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-xl border border-slate-700">
+        <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400"></i>
+        <span id="toast-message" class="font-medium text-sm">已成功複製到剪貼簿！</span>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-md">
+                    <i data-lucide="layout-grid" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-black tracking-tight text-slate-900">
+                        Padlet 經典遊戲 <span class="text-indigo-600">Prompt 產生器</span>
+                    </h1>
+                    <p class="text-xs sm:text-sm text-slate-500 font-medium">國小國語・自然・社會｜閱讀理解互動教學助手</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="scrollToSection('guide-section')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition-colors">
+                    <i data-lucide="book-open" class="w-4 h-4"></i>
+                    Padlet 版面設定指南
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
+
+        <!-- Intro & Subject Tabs -->
+        <section class="text-center max-w-3xl mx-auto space-y-6">
+            <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                選擇科目並填入課文或單元重點，右側將即時組裝好適合貼到 ChatGPT / Gemini 的高品質教學 Prompt。產出內容後，可直接複製到 <span class="font-bold text-slate-800">Padlet</span> 建立經典互動遊戲！
+            </p>
+            
+            <div class="inline-flex flex-wrap justify-center gap-2 p-1.5 bg-white rounded-2xl shadow-sm border border-slate-200">
+                <button id="tab-chinese" onclick="switchSubject('chinese')" class="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm sm:text-base transition-all duration-200 tab-active-chinese">
+                    <i data-lucide="book-text" class="w-4 h-4"></i>
+                    國語科
+                </button>
+                <button id="tab-science" onclick="switchSubject('science')" class="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm sm:text-base text-slate-600 hover:bg-slate-100 transition-all duration-200">
+                    <i data-lucide="flask-conical" class="w-4 h-4"></i>
+                    自然科
+                </button>
+                <button id="tab-social" onclick="switchSubject('social')" class="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm sm:text-base text-slate-600 hover:bg-slate-100 transition-all duration-200">
+                    <i data-lucide="globe-2" class="w-4 h-4"></i>
+                    社會科
+                </button>
+            </div>
+        </section>
+
+        <!-- Builder Grid -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            
+            <!-- Left Panel: Configuration Form -->
+            <div class="lg:col-span-5 bg-white rounded-3xl shadow-sm border border-slate-200 p-6 sm:p-7 space-y-6">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                    <div class="flex items-center gap-2.5">
+                        <span id="form-badge" class="w-3 h-3 rounded-full bg-rose-500"></span>
+                        <h2 id="form-title" class="text-lg font-bold text-slate-900">國語科｜遊戲參數設定</h2>
+                    </div>
+                    <button onclick="fillExample()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                        帶入範例
+                    </button>
+                </div>
+
+                <!-- Grade Selection -->
+                <div class="space-y-2">
+                    <label class="block text-sm font-bold text-slate-700">適用年段</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" onclick="setGrade('低年級')" class="grade-btn px-3 py-2 rounded-xl text-sm font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition-all" data-grade="低年級">低年級</button>
+                        <button type="button" onclick="setGrade('中年級')" class="grade-btn px-3 py-2 rounded-xl text-sm font-semibold border-2 border-slate-800 bg-slate-800 text-white transition-all" data-grade="中年級">中年級</button>
+                        <button type="button" onclick="setGrade('高年級')" class="grade-btn px-3 py-2 rounded-xl text-sm font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition-all" data-grade="高年級">高年級</button>
+                    </div>
+                </div>
+
+                <!-- Game Type Selection (Dynamic per subject) -->
+                <div class="space-y-2">
+                    <label for="game-type" class="block text-sm font-bold text-slate-700">選擇 Padlet 經典遊戲模式</label>
+                    <select id="game-type" onchange="generatePrompt()" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm font-medium transition-all">
+                        <!-- Populated by JS -->
+                    </select>
+                </div>
+
+                <!-- Unit / Lesson Title -->
+                <div class="space-y-2">
+                    <label id="title-label" for="lesson-title" class="block text-sm font-bold text-slate-700">課名</label>
+                    <input type="text" id="lesson-title" oninput="generatePrompt()" placeholder="例如：神筆馬良 / 奇妙的聲音" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm transition-all">
+                </div>
+
+                <!-- Lesson Content / Key Concepts -->
+                <div class="space-y-2">
+                    <label id="content-label" for="lesson-content" class="block text-sm font-bold text-slate-700">課文內容 / 重點摘要</label>
+                    <textarea id="lesson-content" rows="5" oninput="generatePrompt()" placeholder="請貼上課文段落、大意或單元核心概念..." class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-sm leading-relaxed transition-all"></textarea>
+                </div>
+
+                <!-- Recommended Padlet Layout Tip -->
+                <div id="layout-tip-box" class="p-4 rounded-2xl bg-rose-50 border border-rose-100 flex gap-3 items-start">
+                    <i data-lucide="lightbulb" class="w-5 h-5 text-rose-600 shrink-0 mt-0.5"></i>
+                    <div class="text-xs sm:text-sm text-rose-900 leading-relaxed">
+                        <span class="font-bold">推薦 Padlet 版面：</span>
+                        <span id="layout-tip-text">網格（Grid）或畫布（Canvas），開啟「回應」功能讓學生留言闖關。</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Live Prompt Preview & Actions -->
+            <div class="lg:col-span-7 bg-slate-900 rounded-3xl shadow-xl border border-slate-800 overflow-hidden flex flex-col">
+                <div class="px-6 py-4 bg-slate-800/80 border-b border-slate-700 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                        <div class="flex gap-1.5 mr-2">
+                            <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+                            <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+                            <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                        </div>
+                        <span class="text-sm font-bold text-slate-200 tracking-wide">AI Prompt 即時預覽</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="clearInputs()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-700 transition-colors">
+                            清空重填
+                        </button>
+                        <button onclick="copyPrompt()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-bold shadow-md transition-all active:scale-95">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                            一鍵複製 Prompt
+                        </button>
+                    </div>
+                </div>
+                <div class="p-6 flex-grow">
+                    <textarea id="prompt-output" readonly class="w-full h-[460px] bg-transparent text-slate-100 font-mono text-sm leading-relaxed outline-none resize-none selection:bg-indigo-500/40"></textarea>
+                </div>
+                <div class="px-6 py-3 bg-slate-800/50 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+                    <span>提示：您也可以在右側手動微調文字後再複製</span>
+                    <span id="char-count">0 字</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Padlet Classic Games Setup Guide Section -->
+        <section id="guide-section" class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-black text-slate-900">Padlet 經典遊戲設定對照表</h2>
+                    <p class="text-sm text-slate-500 mt-1">將 AI 產出的內容貼上 Padlet 後，依照下表開啟對應功能即可開局！</p>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                <table class="w-full text-left border-collapse min-w-[640px]">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-slate-700 text-sm font-bold">
+                            <th class="py-3.5 px-5">經典遊戲玩法</th>
+                            <th class="py-3.5 px-5">推薦 Padlet 版面</th>
+                            <th class="py-3.5 px-5">Padlet 必開設定</th>
+                            <th class="py-3.5 px-5">學生操作方式</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-sm text-slate-600">
+                        <tr class="hover:bg-slate-50/80 transition-colors">
+                            <td class="py-4 px-5 font-bold text-slate-900">🎯 九宮格賓果</td>
+                            <td class="py-4 px-5"><span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-semibold text-xs">網格（Grid）</span></td>
+                            <td class="py-4 px-5">開啟「回應（Comments）」</td>
+                            <td class="py-4 px-5">選 3 張連成一線的卡片，留言答對得分</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50/80 transition-colors">
+                            <td class="py-4 px-5 font-bold text-slate-900">⛓️ 步驟/時間接龍</td>
+                            <td class="py-4 px-5"><span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-semibold text-xs">時間軸（Timeline）/ 分欄</span></td>
+                            <td class="py-4 px-5">允許學生拖曳排序</td>
+                            <td class="py-4 px-5">閱讀線索後，將卡片拖到正確順序</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50/80 transition-colors">
+                            <td class="py-4 px-5 font-bold text-slate-900">🔗 記憶配對/連連看</td>
+                            <td class="py-4 px-5"><span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 font-semibold text-xs">畫布（Canvas）</span></td>
+                            <td class="py-4 px-5">開啟「連接到貼文」</td>
+                            <td class="py-4 px-5">將「題目卡」用箭頭連到對應的「答案/解釋卡」</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50/80 transition-colors">
+                            <td class="py-4 px-5 font-bold text-slate-900">⚖️ 是非/二選一擂台</td>
+                            <td class="py-4 px-5"><span class="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 font-semibold text-xs">牆面（Wall）</span></td>
+                            <td class="py-4 px-5">開啟「按讚」或「評分（Stars）」</td>
+                            <td class="py-4 px-5">閱讀後用按讚表決，並在留言區寫出 1 個理由</td>
+                        </tr>
+                        <tr class="hover:bg-slate-50/80 transition-colors">
+                            <td class="py-4 px-5 font-bold text-slate-900">🗺️ 地理/時空尋寶</td>
+                            <td class="py-4 px-5"><span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-semibold text-xs">地圖（Map）</span></td>
+                            <td class="py-4 px-5">開啟座標標記</td>
+                            <td class="py-4 px-5">點擊地圖上的圖釘讀題目，留言回報線索答案</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-sm text-slate-500">
+            <p>專為國小教師設計的 Padlet 互動閱讀理解 Prompt 工具・可自由複製修改使用</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // Application State
+        let currentSubject = 'chinese';
+        let currentGrade = '中年級';
+
+        // Subject Configurations
+        const subjectConfig = {
+            chinese: {
+                title: '國語科｜遊戲參數設定',
+                badgeColor: 'bg-rose-500',
+                tabActiveClass: 'tab-active-chinese',
+                titleLabel: '課名',
+                titlePlaceholder: '例如：神筆馬良 / 跑道上的風',
+                contentLabel: '課文內容 / 大意',
+                contentPlaceholder: '請貼上課文段落或重點摘要...',
+                tipBg: 'bg-rose-50',
+                tipBorder: 'border-rose-100',
+                tipTextColor: 'text-rose-900',
+                tipIconColor: 'text-rose-600',
+                layoutTip: '網格（Grid）適合九宮格賓果；畫布（Canvas）適合記憶配對；牆面（Wall）適合劇情偵探尋寶。',
+                games: [
+                    { value: '九宮格賓果', label: '九宮格賓果（網格 Grid）' },
+                    { value: '記憶配對卡', label: '記憶配對卡（畫布 Canvas）' },
+                    { value: '劇情偵探尋寶', label: '劇情偵探尋寶（牆面 Wall）' }
+                ],
+                example: {
+                    title: '聰明的烏鴉（改編）',
+                    content: '夏天的午後天氣很熱，一隻口渴的烏鴉找到一個水瓶，但瓶子裡的水很少，瓶口又窄，烏鴉喝不到水。牠左思右想，決定撿起地上的小石頭一顆一顆丟進瓶子裡。隨著石頭增加，水位慢慢上升，烏鴉終於順利喝到了水。'
+                }
+            },
+            science: {
+                title: '自然科｜遊戲參數設定',
+                badgeColor: 'bg-emerald-500',
+                tabActiveClass: 'tab-active-science',
+                titleLabel: '單元名稱',
+                titlePlaceholder: '例如：水域環境 / 電路與開關',
+                contentLabel: '核心概念與實驗重點',
+                contentPlaceholder: '請貼上課本重點、實驗步驟或科普短文...',
+                tipBg: 'bg-emerald-50',
+                tipBorder: 'border-emerald-100',
+                tipTextColor: 'text-emerald-900',
+                tipIconColor: 'text-emerald-600',
+                layoutTip: '分欄（Shelf）適合科學闖關大挑戰；時間軸（Timeline）適合實驗步驟接龍；牆面（Wall）適合迷思是非擂台。',
+                games: [
+                    { value: '科學闖關大挑戰', label: '科學闖關大挑戰（分欄 Shelf）' },
+                    { value: '實驗步驟接龍', label: '實驗步驟接龍（時間軸 Timeline）' },
+                    { value: '迷思概念是非擂台', label: '迷思概念是非擂台（牆面 Wall）' }
+                ],
+                example: {
+                    title: '四年級－水域環境',
+                    content: '認識家鄉常見的水域環境（溪流、池塘、海洋等），並觀察水生生物的適應方式。例如浮葉植物（如睡蓮）的葉柄有氣室能漂浮；魚類用鰓呼吸、用鰭游泳。'
+                }
+            },
+            social: {
+                title: '社會科｜遊戲參數設定',
+                badgeColor: 'bg-blue-500',
+                tabActiveClass: 'tab-active-social',
+                titleLabel: '單元 / 主題名稱',
+                titlePlaceholder: '例如：臺灣的地形與氣候 / 歷史事件',
+                contentLabel: '文本 / 課文重點',
+                contentPlaceholder: '請貼上社會單元重點或歷史地理描述...',
+                tipBg: 'bg-blue-50',
+                tipBorder: 'border-blue-100',
+                tipTextColor: 'text-blue-900',
+                tipIconColor: 'text-blue-600',
+                layoutTip: '地圖（Map）適合地理尋寶線索卡；畫布（Canvas）適合時空偵探任務卡與因果關係連線。',
+                games: [
+                    { value: '時空偵探任務卡', label: '時空偵探任務卡（畫布 Canvas）' },
+                    { value: '地理尋寶線索卡', label: '地理尋寶線索卡（地圖 Map）' }
+                ],
+                example: {
+                    title: '五年級－臺灣的地形與氣候',
+                    content: '臺灣山地多、平原少，河川短促且坡度陡。北部受東北季風影響冬季多雨；中南部夏季受西南季風影響雨量豐沛，冬季較乾燥，因此農業與水庫建設需配合氣候調節。'
+                }
+            }
+        };
+
+        // Initialize Page
+        window.onload = function () {
+            lucide.createIcons();
+            updateUIForSubject();
+            generatePrompt();
+        };
+
+        // Switch Subject Tab
+        function switchSubject(subject) {
+            currentSubject = subject;
+            
+            // Update Tab Button Styles
+            ['chinese', 'science', 'social'].forEach(sub => {
+                const btn = document.getElementById(`tab-${sub}`);
+                btn.classList.remove('tab-active-chinese', 'tab-active-science', 'tab-active-social', 'text-slate-600', 'hover:bg-slate-100');
+                if (sub === subject) {
+                    btn.classList.add(subjectConfig[sub].tabActiveClass);
+                } else {
+                    btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+                }
+            });
+
+            updateUIForSubject();
+            generatePrompt();
+        }
+
+        // Update Form UI based on Subject
+        function updateUIForSubject() {
+            const cfg = subjectConfig[currentSubject];
+            document.getElementById('form-title').textContent = cfg.title;
+            
+            const badge = document.getElementById('form-badge');
+            badge.className = `w-3 h-3 rounded-full ${cfg.badgeColor}`;
+
+            document.getElementById('title-label').textContent = cfg.titleLabel;
+            document.getElementById('lesson-title').placeholder = cfg.titlePlaceholder;
+            document.getElementById('content-label').textContent = cfg.contentLabel;
+            document.getElementById('lesson-content').placeholder = cfg.contentPlaceholder;
+
+            // Update Game Select Options
+            const select = document.getElementById('game-type');
+            select.innerHTML = '';
+            cfg.games.forEach(g => {
+                const opt = document.createElement('option');
+                opt.value = g.value;
+                opt.textContent = g.label;
+                select.appendChild(opt);
+            });
+
+            // Update Tip Box
+            const tipBox = document.getElementById('layout-tip-box');
+            tipBox.className = `p-4 rounded-2xl border flex gap-3 items-start ${cfg.tipBg} ${cfg.tipBorder}`;
+            tipBox.querySelector('div').className = `text-xs sm:text-sm leading-relaxed ${cfg.tipTextColor}`;
+            // Lucide replaces <i> with <svg>, so query both safely
+            const tipIcon = tipBox.querySelector('svg, i');
+            if (tipIcon) {
+                tipIcon.setAttribute('class', `w-5 h-5 shrink-0 mt-0.5 ${cfg.tipIconColor}`);
+            }
+            document.getElementById('layout-tip-text').textContent = cfg.layoutTip;
+        }
+
+        // Set Grade Level
+        function setGrade(grade) {
+            currentGrade = grade;
+            document.querySelectorAll('.grade-btn').forEach(btn => {
+                if (btn.dataset.grade === grade) {
+                    btn.className = 'grade-btn px-3 py-2 rounded-xl text-sm font-semibold border-2 border-slate-800 bg-slate-800 text-white transition-all';
+                } else {
+                    btn.className = 'grade-btn px-3 py-2 rounded-xl text-sm font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition-all';
+                }
+            });
+            generatePrompt();
+        }
+
+        // Fill Example Data
+        function fillExample() {
+            const ex = subjectConfig[currentSubject].example;
+            document.getElementById('lesson-title').value = ex.title;
+            document.getElementById('lesson-content').value = ex.content.replace('آب', '水');
+            generatePrompt();
+            showToast('已帶入教學範例，您可以直接複製 Prompt！');
+        }
+
+        // Clear Inputs
+        function clearInputs() {
+            document.getElementById('lesson-title').value = '';
+            document.getElementById('lesson-content').value = '';
+            generatePrompt();
+            showToast('已清空輸入內容');
+        }
+
+        // Generate Prompt String
+        function generatePrompt() {
+            const title = document.getElementById('lesson-title').value.trim() || `[填入${subjectConfig[currentSubject].titleLabel}]`;
+            const content = document.getElementById('lesson-content').value.trim() || `[貼上${subjectConfig[currentSubject].contentLabel}]`;
+            const gameType = document.getElementById('game-type').value;
+
+            let promptText = '';
+
+            if (currentSubject === 'chinese') {
+                promptText = `你是一位擁有15年教學經驗的國小國語老師。請根據以下課文內容，為 ${currentGrade} 學生設計一個結合 Padlet 互動的「閱讀理解經典遊戲」。
+
+【課文資訊】
+- 課名：${title}
+- 課文內容/大意：${content}
+
+【遊戲設定】
+請產出「${gameType}」的完整貼文內容，包含 6～9 張 Padlet 卡片：
+1. 卡片標題（吸引國小學生的短句）
+2. 題目內容（須包含：字面提取、推論理解、主旨評鑑三種層次各至少 1 題）
+3. 互動指令（告訴學生要在下方「留言」寫什麼，或「按讚/評分」選答案）
+4. 隱藏版解答（方便老師最後公布，格式簡短）
+
+語氣請活潑親切，符合 ${currentGrade} 的識字量與閱讀理解程度。`;
+            } else if (currentSubject === 'science') {
+                promptText = `你是一位擅長探究與實作的國小自然老師。請根據以下單元概念，設計一個適合放在 Padlet「分欄（Shelf）」或「時間軸（Timeline）」上的「${gameType}」閱讀理解闖關遊戲。
+
+【單元資訊】
+- 年級與單元：${currentGrade}－${title}
+- 核心概念與實驗重點：${content}
+
+【產出要求】
+請設計 5 道「科學闖關任務卡（由淺入深）」，每張卡片包含：
+1. 關卡名稱（例如：第一關－觀察員報到）
+2. 情境短文（50～80字的生活化問題或短篇科普閱讀）
+3. 挑戰題型（包含：1題排序接龍、2題迷思概念「O或X」判斷並說明理由、2題因果推論）
+4. Padlet 過關指令（例如：在下方留言回答＋寫出關鍵字，或用「連接線」連到正確答案）
+5. 簡短解答與科學原理一句話總結`;
+            } else if (currentSubject === 'social') {
+                promptText = `你是一位擅長情境教學的國小社會老師。請根據以下單元內容，設計一個適合放在 Padlet「地圖（Map）」或「畫布（Canvas）」上的經典桌遊風格閱讀理解任務。
+
+【單元資訊】
+- 年級與單元：${currentGrade}－${title}
+- 文本/課文重點：${content}
+
+【產出要求】
+請產出 6 張「${gameType}」，每張卡片包含：
+1. 地點或事件名稱（作為卡片標題）
+2. 線索閱讀（一段包含時間、地點、人物或環境特徵的短文）
+3. 思考問題（需結合因果關係、利弊比較或換位思考，讓學生在留言區發表看法）
+4. 投票/互動選項（設計 A、B 兩個選擇，讓學生用 Padlet 的「按讚」或「留言代號」進行表決或討論）
+5. 老師結語提示（引導討論的重點）`;
+            }
+
+            const outputEl = document.getElementById('prompt-output');
+            outputEl.value = promptText;
+            document.getElementById('char-count').textContent = `${promptText.length} 字`;
+        }
+
+        // Copy Prompt to Clipboard (using execCommand for iFrame compatibility)
+        function copyPrompt() {
+            const outputEl = document.getElementById('prompt-output');
+            outputEl.select();
+            outputEl.setSelectionRange(0, 99999); // For mobile devices
+
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    showToast('已成功複製 Prompt！快去貼給 AI 吧 ✨');
+                } else {
+                    showToast('複製失敗，請手動選取複製');
+                }
+            } catch (err) {
+                showToast('複製失敗，請手動選取複製');
+            }
+            window.getSelection().removeAllRanges();
+        }
+
+        // Show Toast Notification
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2600);
+        }
+
+        // Smooth Scroll
+        function scrollToSection(id) {
+            document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
