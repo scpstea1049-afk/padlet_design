@@ -109,6 +109,10 @@
                 </div>
             </div>
             <div class="flex items-center gap-2">
+                <button onclick="openApiKeyModal()" id="api-key-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-sm font-semibold transition-colors">
+                    <i data-lucide="key-round" class="w-4 h-4"></i>
+                    <span id="api-key-btn-text">設定 API Key</span>
+                </button>
                 <button onclick="scrollToSection('guide-section')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition-colors">
                     <i data-lucide="book-open" class="w-4 h-4"></i>
                     Padlet 版面設定指南
@@ -116,6 +120,46 @@
             </div>
         </div>
     </header>
+
+    <!-- API Key Modal -->
+    <div id="api-key-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="key-round" class="w-5 h-5 text-amber-500"></i>
+                    <h3 class="font-bold text-slate-900">設定 Gemini API Key</h3>
+                </div>
+                <button onclick="closeApiKeyModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    若要將本網站部署到 <strong>GitHub Pages</strong> 使用「AI 立即改寫」，請輸入您的 Gemini API Key。金鑰<strong>只會儲存在您瀏覽器的 localStorage</strong>，不會上傳至任何伺服器。
+                </p>
+                <div class="space-y-1.5">
+                    <label for="api-key-input" class="block text-xs font-bold text-slate-700">Gemini API Key</label>
+                    <input type="password" id="api-key-input" placeholder="AIzaSy..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-sm font-mono">
+                </div>
+                <p class="text-xs text-slate-500">
+                    還沒有金鑰？可前往 <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline font-semibold">Google AI Studio</a> 免費申請。
+                </p>
+            </div>
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+                <button onclick="clearApiKey()" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors">
+                    清除金鑰
+                </button>
+                <div class="flex items-center gap-2">
+                    <button onclick="closeApiKeyModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200 transition-colors">
+                        取消
+                    </button>
+                    <button onclick="saveApiKey()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-white text-xs font-bold shadow-sm transition-colors">
+                        儲存設定
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Main Content -->
     <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
@@ -435,9 +479,65 @@
             if (window.pdfjsLib) {
                 pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
             }
+            updateApiKeyStatus();
             updateUIForSubject();
             generatePrompt();
         };
+
+        // API Key Management (Stored only in browser localStorage)
+        const API_KEY_STORAGE = 'padlet_gemini_api_key';
+
+        function getSavedApiKey() {
+            return localStorage.getItem(API_KEY_STORAGE) || '';
+        }
+
+        function updateApiKeyStatus() {
+            const key = getSavedApiKey();
+            const btn = document.getElementById('api-key-btn');
+            const text = document.getElementById('api-key-btn-text');
+            if (!btn || !text) return;
+            if (key) {
+                btn.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-sm font-semibold transition-colors';
+                text.textContent = '已設定 API Key';
+            } else {
+                btn.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-sm font-semibold transition-colors';
+                text.textContent = '設定 API Key';
+            }
+        }
+
+        function openApiKeyModal() {
+            const modal = document.getElementById('api-key-modal');
+            document.getElementById('api-key-input').value = getSavedApiKey();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeApiKeyModal() {
+            const modal = document.getElementById('api-key-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveApiKey() {
+            const key = document.getElementById('api-key-input').value.trim();
+            if (key) {
+                localStorage.setItem(API_KEY_STORAGE, key);
+                showToast('已儲存 Gemini API Key（僅存於本機瀏覽器）');
+            } else {
+                localStorage.removeItem(API_KEY_STORAGE);
+                showToast('已清除 API Key');
+            }
+            updateApiKeyStatus();
+            closeApiKeyModal();
+        }
+
+        function clearApiKey() {
+            localStorage.removeItem(API_KEY_STORAGE);
+            document.getElementById('api-key-input').value = '';
+            updateApiKeyStatus();
+            closeApiKeyModal();
+            showToast('已清除本機儲存的 API Key');
+        }
 
         // Switch Subject Tab
         function switchSubject(subject) {
@@ -752,7 +852,7 @@
             lucide.createIcons();
             resultSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
-            const apiKey = ""; // Canvas runtime provides the key automatically
+            const apiKey = getSavedApiKey() || ""; // Uses user's saved key on GitHub Pages; falls back to empty string in Canvas preview
             const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
             const payload = {
