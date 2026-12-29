@@ -647,7 +647,33 @@
                     statusText.textContent = `正在讀取第 ${pageNum} / ${maxPages} 頁...`;
                     const page = await pdf.getPage(pageNum);
                     const textContent = await page.getTextContent();
-                    const pageText = textContent.items.map(item => item.str).join(' ').trim();
+                    
+                    // Deduplicate fake-bold text (same character drawn at nearly identical x, y coordinates)
+                    const seenItems = [];
+                    const cleanItems = [];
+
+                    for (const item of textContent.items) {
+                        const str = item.str;
+                        if (!str || !str.trim()) continue;
+
+                        const x = item.transform[4];
+                        const y = item.transform[5];
+
+                        // Skip if the exact same text was already drawn within 3px of this position
+                        const isDuplicate = seenItems.some(
+                            prev => prev.str === str && Math.abs(prev.x - x) < 3 && Math.abs(prev.y - y) < 3
+                        );
+
+                        if (!isDuplicate) {
+                            seenItems.push({ str, x, y });
+                            cleanItems.push(str);
+                        }
+                    }
+
+                    // Join text and remove unnecessary spaces between CJK characters
+                    let pageText = cleanItems.join(' ').trim();
+                    pageText = pageText.replace(/([\u4e00-\u9fff\u3000-\u303f\uff00-\uffef])\s+(?=[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef])/g, '$1');
+
                     if (pageText) {
                         extractedText += `【第 ${pageNum} 頁】\n${pageText}\n\n`;
                     }
